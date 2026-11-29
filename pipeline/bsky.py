@@ -18,20 +18,50 @@ class BlueskyClient:
         self.http = requests.Session()
         self.http.headers["User-Agent"] = "bsky-proctoring-research/1.0"
         self.pds = (pds or ENTRYWAY).rstrip("/")
-        self._login(handle, password)
+        # secrets pasted into GitHub often carry stray whitespace or a leading "@"
+        handle = handle.strip().lstrip("@")
+        password = password.strip()
+        self._login(handle, password, explicit_pds=bool(pds))
 
     # --- auth -------------------------------------------------------------
-    def _login(self, handle: str, password: str) -> None:
-        r = self.http.post(
-            f"{self.pds}/xrpc/com.atproto.server.createSession",
+    def _create_session(self, base: str, handle: str, password: str):
+        return self.http.post(
+            f"{base}/xrpc/com.atproto.server.createSession",
             json={"identifier": handle, "password": password},
             timeout=30,
         )
+
+    def _resolve_pds(self, handle: str) -> str | None:
+        """Find the PDS hosting an account (for accounts not on bsky.social)."""
+        try:
+            did = handle
+            if not handle.startswith("did:"):
+                r = self.http.get(f"{ENTRYWAY}/xrpc/com.atproto.identity.resolveHandle",
+                                  params={"handle": handle}, timeout=30)
+                r.raise_for_status()
+                did = r.json()["did"]
+            doc_url = (f"https://plc.directory/{did}" if did.startswith("did:plc:")
+                       else f"https://{did.removeprefix('did:web:')}/.well-known/did.json")
+            doc = self.http.get(doc_url, timeout=30).json()
+            for svc in doc.get("service", []):
+                if svc.get("type") == "AtprotoPersonalDataServer":
+                    return svc["serviceEndpoint"].rstrip("/")
+        except (requests.RequestException, KeyError, ValueError) as e:
+            log.warning("Could not resolve the account's PDS: %s", e)
+        return None
+
+    def _login(self, handle: str, password: str, explicit_pds: bool = False) -> None:
+        r = self._create_session(self.pds, handle, password)
+        if r.status_code == 401 and not explicit_pds:
+            home = self._resolve_pds(handle)
+            if home and home != self.pds:
+                log.info("Retrying login at the account's own PDS")
+                self.pds = home
+                r = self._create_session(home, handle, password)
         if r.status_code != 200:
-            raise RuntimeError(
-                f"Bluesky login failed ({r.status_code}): {r.text[:200]}. "
-                "Check BSKY_HANDLE / BSKY_APP_PASSWORD (use an app password)."
-            )
+            hint = (" The handle should look like name.bsky.social (or your custom domain), and the"
+                    " password should be an app password from Settings > Privacy and security > App passwords.")
+            raise RuntimeError(f"Bluesky login failed ({r.status_code}): {r.text[:200]}.{hint}")
         data = r.json()
         self.access, self.refresh = data["accessJwt"], data["refreshJwt"]
         # Use the account's own PDS for subsequent calls when the DID doc names one.

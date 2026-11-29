@@ -27,19 +27,10 @@ online proctoring software (Honorlock, Proctorio and Respondus / LockDown Browse
    5. a commit of `docs/data/`
    6. a deploy to Pages
 
-   After that it repeats every Monday. Pushing changes under `docs/` redeploys the site without re-collecting.
+   Collection runs only when you start it; there is no schedule. Each run re-collects the full window,
+   so posts deleted since the last run drop out. Pushing changes under `docs/` redeploys the site without re-collecting.
 
 The workflow publishes only from the repository's default branch.
-
-## Checking the speaker classifier
-
-1. Run the workflow with **validation sample** ticked. This commits `validation/sample_to_label.csv`
-   (about 210 posts, drawn evenly across the predicted speaker types).
-2. Fill in `human_role` using one of `student`, `educator`, `parent`, `staff`, `commentator`,
-   `organization` or `unclear`.
-3. Save it as `validation/labeled.csv` and commit.
-
-The next run reports agreement on the methods page.
 
 ## Local development
 
@@ -62,5 +53,4 @@ python -m http.server -d docs 8000                                              
 | `pipeline/roles.py` | Speaker-inference rules (edit here; the methods page updates itself) |
 | `pipeline/themes.py` | Keyword themes |
 | `pipeline/run.py` | Orchestration, filters and output |
-| `pipeline/validation.py` | Hand-labeling sample and agreement scoring |
 | `docs/` | The static dashboard (D3 7.9.0 is bundled under `docs/vendor/`, ISC license) |

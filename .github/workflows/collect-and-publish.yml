@@ -6,12 +6,6 @@ on:
       days:
         description: "Days of history to collect"
         default: "365"
-      validation_sample:
-        description: "Also write validation/sample_to_label.csv for hand-labeling"
-        type: boolean
-        default: false
-  schedule:
-    - cron: "17 9 * * 1" # Mondays 09:17 UTC
   push:
     paths:
       - "docs/**"
@@ -32,8 +26,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -50,14 +44,11 @@ jobs:
             echo "Identifying strings found in docs/data — refusing to publish." >&2
             exit 1
           fi
-      - name: Validation sample
-        if: inputs.validation_sample
-        run: python -m pipeline.validation sample --n 210
       - name: Commit data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          git add docs/data validation
+          git add docs/data
           git diff --cached --quiet || git commit -m "Update anonymized dataset ($(date -u +%Y-%m-%d))"
           git push
 
@@ -72,11 +63,11 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.ref }} # picks up the data commit from the collect job
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: docs
       - id: deployment

@@ -17,7 +17,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import config, roles, sentiment, themes, validation
+from . import config, roles, sentiment, themes
 from .scrub import Pseudonymizer, scrub_text
 
 log = logging.getLogger("pipeline")
@@ -190,7 +190,6 @@ def process(raw_posts: list[dict], profiles: dict, start: datetime, end: datetim
         "sentiment": {"method": "VADER 3.3.2 compound score",
                       "thresholds": [sentiment.NEG, sentiment.POS],
                       "topic_mask_words": config.TOPIC_MASK_WORDS},
-        "validation": validation.load_results(),
     }
     return out, meta
 

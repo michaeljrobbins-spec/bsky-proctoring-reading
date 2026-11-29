@@ -47,23 +47,6 @@
       m.roles.rules.map((r) => [L[r.role] || r.role, r.source, r.weight, r.label, r.pattern]), [4]);
     table("#themes", ["Theme", "Pattern"], m.themes.map((t) => [t.label, t.pattern]), [1]);
 
-    const v = m.validation, vd = $("#validation");
-    if (!v) {
-      vd.textContent = "No hand-labeled sample yet. Run the workflow with “validation sample” ticked, fill in the human_role column of validation/sample_to_label.csv, and save it as validation/labeled.csv. The next run will report agreement here.";
-    } else if (v.error) {
-      vd.textContent = v.error;
-    } else {
-      const p = document.createElement("p");
-      p.textContent = `${fmt(v.n)} hand-labeled posts; classifier and human agreed on ${Math.round(v.agreement * 100)}%. ${v.note}` +
-        (v.rules_versions.includes(v.current_rules_version) ? "" : " Note: the rules have changed since this sample was labeled.");
-      vd.append(p);
-      const d = document.createElement("div"); d.className = "tablewrap"; d.id = "vt1"; vd.append(d);
-      table("#vt1", ["Predicted speaker", "Labeled posts", "Human agreed", "Agreement"],
-        Object.entries(v.by_predicted_role).map(([k, o]) => [L[k] || k, o.n, o.agree, Math.round((o.agree / o.n) * 100) + "%"]));
-      const d2 = document.createElement("div"); d2.className = "tablewrap"; d2.id = "vt2"; vd.append(d2);
-      table("#vt2", ["Clues used", "Labeled posts", "Human agreed"],
-        Object.entries(v.by_clue_source).map(([k, o]) => [k, o.n, o.agree]));
-    }
     $("#gen").textContent = `Dataset generated ${m.generated_at}.`;
   }).catch(() => {
     $("#gen").textContent = "No dataset published yet; live tables will appear after the first workflow run.";
