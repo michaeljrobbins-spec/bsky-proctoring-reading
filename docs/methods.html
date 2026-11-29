@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proctoring on Bluesky — Methods</title>
+<meta name="description" content="How the Bluesky proctoring dataset was collected, anonymized and labeled, and where those labels fall short.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top wrap">
+  <h1>Methods &amp; limitations</h1>
+  <nav><a href="./">← Back to the explorer</a></nav>
+</header>
+<main class="wrap prose">
+  <p>This page says how the data was gathered and labeled, so you can judge how far to trust each view.
+     Tables marked <em>live</em> are read from the published dataset, so they always match the rules the current data was built with.</p>
+
+  <h2>What was collected</h2>
+  <p>Public Bluesky posts matching these searches, run through Bluesky's authenticated search API (<code>app.bsky.feed.searchPosts</code>) one week at a time:</p>
+  <ul id="queries"></ul>
+  <p id="window"></p>
+  <p>A post is kept only if a tool name appears in its own text, in a link card it attaches, or in a post it quotes.
+     It's credited to every tool it names (patterns below). “LockDown Browser” is Respondus's product name; people sometimes use the phrase generically, and those mentions are counted as Respondus.</p>
+  <div class="tablewrap" id="tools"></div>
+  <h3>Counts <em>(live)</em></h3>
+  <div class="tablewrap" id="counts"></div>
+  <p>The whole window is re-collected on every run rather than added to. That means deleted posts, and posts from accounts that have since gone private or opted out, drop out of the next published dataset.</p>
+
+  <h2>Anonymization</h2>
+  <ul>
+    <li>No handles, display names, account IDs (DIDs), post links or profile bios are published.</li>
+    <li>Each author gets a pseudonym: a keyed hash of their account ID, using a random key generated for that run and never saved. The pseudonym is only used to count distinct authors and posts per author. It can't be reversed, and it changes on every run, so datasets can't be linked across runs.</li>
+    <li>From post text, @mentions, links, email addresses, phone numbers, account IDs and the author's own display name are replaced with placeholders such as <code>@[user]</code> and <code>[link]</code>.</li>
+    <li>Dates are published to the day, not the minute.</li>
+    <li>Posts from accounts that asked Bluesky not to show their content to logged-out viewers (the <code>!no-unauthenticated</code> label) are excluded entirely.</li>
+    <li>Profile bios are read during the run to help guess the speaker, then thrown away. The dataset records only <em>which rule</em> a bio matched, never its words.</li>
+    <li>Before publishing, the workflow checks the output for handles, account IDs and post links, and refuses to publish if any are found.</li>
+  </ul>
+  <p><strong>Remaining risk:</strong> post text is shown in full. Anyone can paste a sentence into Bluesky search and find the original post and its author. Other people's names mentioned in passing in a post (not as @mentions) are not removed.</p>
+
+  <h2>Sentiment</h2>
+  <p>Each post's cleaned text is scored with <a href="https://github.com/cjhutto/vaderSentiment">VADER</a>, a word-list sentiment model built for social media. The score runs from −1 to +1. Posts scoring ≥ +0.05 are labeled positive, ≤ −0.05 negative, and anything in between neutral (VADER's standard cut-offs).</p>
+  <ul>
+    <li>Tool names are removed before scoring. Otherwise “Honor Lock” would score as praise, since “honor” is +2.2 in the VADER lexicon.</li>
+    <li>Some words are emotional in everyday use but are often just the topic in posts about proctoring (“software that detects cheating”). The <em>topic words masked</em> score also removes them: <span id="mask"></span>.</li>
+    <li>Each post card lists the lexicon words in the text with their valence, so you can see what drove a score. This list is an approximation: VADER also adjusts for negation (“not good”), intensifiers, capitals and punctuation, which aren't shown.</li>
+  </ul>
+  <p><strong>Known weaknesses:</strong> VADER misses sarcasm (“love getting flagged for blinking”) and domain meaning. It scores the words, not the stance: an educator calmly criticizing a tool can come out neutral. Many posts contain no lexicon words and score exactly 0. Treat the labels as rough sorting, not measurement.</p>
+
+  <h2>Who is speaking</h2>
+  <p>Accounts aren't labeled “student” or “teacher”, so the speaker is guessed from context clues using the rules below. Clues come from three places:</p>
+  <ol>
+    <li>the post's own text</li>
+    <li>the author's profile bio</li>
+    <li>the author's other posts in this dataset (weight × <span id="ow"></span>)</li>
+  </ol>
+  <p>An account whose name contains a vendor's name is labeled Organization.
+     Each rule's weight is added to its speaker type. The top type is used only if it scores at least <span id="min"></span> and leads the runner-up by at least <span id="margin"></span>. Otherwise the post is <em>Unclear</em>, or <em>Unclear · mixed signals</em> when clues conflict. A guess is “high confidence” at a score of <span id="high"></span> or more with a lead of 2 or more.</p>
+  <h3>Rules <em>(live)</em></h3>
+  <div class="tablewrap" id="rules"></div>
+  <p><strong>Known weaknesses:</strong></p>
+  <ul>
+    <li>Graduate students who teach, and educators who are also parents, are genuinely both.</li>
+    <li>“My exam” is said by students and teachers alike, so it carries little weight.</li>
+    <li>Most posts carry no clue at all and stay Unclear. This is by design: the classifier would rather abstain than guess.</li>
+    <li>The rules are English-only and written around US higher education.</li>
+  </ul>
+  <h3>Hand-checked agreement <em>(live)</em></h3>
+  <div id="validation"></div>
+
+  <h2>Themes</h2>
+  <p>Themes are keyword lenses for exploring, not a validated coding scheme. A post can match several themes or none. Matching is case-insensitive on the cleaned text.</p>
+  <div class="tablewrap" id="themes"></div>
+
+  <h2>“Words that stand out”</h2>
+  <p>When you filter to a subset, words are ranked by a weighted log-odds ratio with an informative Dirichlet prior (Monroe, Colaresi &amp; Quinn, 2008). It compares the share of posts containing each word inside the selection with its share in all other posts. Only words in at least 3 selected posts, with z &gt; 1.96, are shown. Tool names and common function words are left out.</p>
+
+  <h2>Other limitations</h2>
+  <ul>
+    <li>Bluesky's search is a black box. It may miss posts, especially replies and posts without language tags. Its coverage of older posts can differ from recent ones.</li>
+    <li>Bluesky users are not a representative sample of students or educators. The user base skews toward particular professions and politics, and it changed a lot over the year.</li>
+    <li>Only posts tagged as English (or with no language tag) are kept.</li>
+    <li>Prolific authors can dominate a view. Each post card shows how many posts its author has in the dataset.</li>
+    <li>Counts are of posts, not people. Likes and reposts are as of the collection date.</li>
+  </ul>
+  <p id="gen" class="note"></p>
+</main>
+<script src="methods.js"></script>
+</body>
+</html>

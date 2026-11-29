@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proctoring on Bluesky</title>
+<meta name="description" content="An explorer for a year of anonymized Bluesky posts about online proctoring software: Honorlock, Proctorio and Respondus.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top wrap">
+  <h1>Proctoring on Bluesky</h1>
+  <p>An explorer for a year of public Bluesky posts that mention Honorlock, Proctorio or Respondus.
+     It's for looking around, not for conclusions. Every label is a machine guess you can check, and usernames have been removed.</p>
+  <nav><a href="methods.html">Methods &amp; limitations</a></nav>
+  <div class="facts" id="facts"></div>
+</header>
+
+<section class="filters" aria-label="Filters">
+  <div class="wrap">
+    <div class="fgroup">
+      <span class="flabel">Dates</span>
+      <div class="chips" id="f-date"></div>
+    </div>
+    <div class="fgroup">
+      <span class="flabel">Tool mentioned</span>
+      <div class="chips" id="f-tool"></div>
+    </div>
+    <div class="fgroup">
+      <span class="flabel">Inferred speaker</span>
+      <div class="chips" id="f-role"></div>
+    </div>
+    <div class="fgroup">
+      <span class="flabel">Speaker confidence</span>
+      <select id="f-conf" aria-label="Speaker confidence">
+        <option value="all">Any</option>
+        <option value="high">High-confidence guesses only</option>
+      </select>
+    </div>
+    <div class="fgroup">
+      <span class="flabel">Sentiment</span>
+      <div class="chips" id="f-sent"></div>
+    </div>
+    <div class="fgroup">
+      <span class="flabel">Theme</span>
+      <select id="f-theme" aria-label="Theme"><option value="">Any theme</option></select>
+    </div>
+    <div class="fgroup">
+      <span class="flabel">Text contains</span>
+      <input type="search" id="f-q" placeholder="e.g. webcam, nursing" aria-label="Search post text">
+    </div>
+    <div class="fgroup">
+      <span class="flabel">Sentiment score</span>
+      <select id="f-score" aria-label="Sentiment score variant">
+        <option value="s">Standard VADER</option>
+        <option value="s2">Topic words masked</option>
+      </select>
+    </div>
+    <div class="fgroup"><span class="flabel">&nbsp;</span><button class="link" id="reset">Reset all</button></div>
+  </div>
+  <div class="wrap status" id="status" aria-live="polite"></div>
+</section>
+
+<main class="wrap">
+  <div id="nodata" class="card empty" hidden></div>
+  <div class="grid" id="dash">
+    <section class="card span2" id="c-time">
+      <div class="card-head">
+        <div>
+          <h2>Posts per week</h2>
+          <p class="sub">Drag across the chart to pick a date range. Other filters apply here; weeks outside the date range are faded.</p>
+        </div>
+        <div class="controls">
+          Color by <span class="seg" id="tl-color"></span>
+          Show <span class="seg" id="tl-mode"></span>
+        </div>
+      </div>
+      <div class="legend" id="tl-legend"></div>
+      <div class="chart" id="tl-chart"></div>
+      <details class="table"><summary>Show as table</summary><div class="tablewrap" id="tl-table"></div></details>
+    </section>
+
+    <section class="card" id="c-group">
+      <div class="card-head">
+        <div>
+          <h2>Sentiment within each group</h2>
+          <p class="sub">Each bar is 100% of that group's posts in the current selection. Click a segment to filter to it.</p>
+        </div>
+        <div class="controls">Group by <span class="seg" id="g-by"></span></div>
+      </div>
+      <div class="legend" id="g-legend"></div>
+      <div class="chart" id="g-chart"></div>
+      <details class="table"><summary>Show as table</summary><div class="tablewrap" id="g-table"></div></details>
+    </section>
+
+    <section class="card" id="c-hist">
+      <h2>Distribution of sentiment scores</h2>
+      <p class="sub">VADER compound score from −1 (most negative) to +1 (most positive). A spike at 0 usually means no words in the lexicon matched, not that the post was calm.</p>
+      <div class="chart" id="h-chart"></div>
+      <details class="table"><summary>Show as table</summary><div class="tablewrap" id="h-table"></div></details>
+    </section>
+
+    <section class="card" id="c-theme">
+      <h2>Themes</h2>
+      <p class="sub">Share of selected posts matching each keyword theme. The tick marks the share across all posts. Click a bar to filter by that theme.</p>
+      <div class="legend" id="th-legend"></div>
+      <div class="chart" id="th-chart"></div>
+      <details class="table"><summary>Show as table</summary><div class="tablewrap" id="th-table"></div></details>
+    </section>
+
+    <section class="card" id="c-words">
+      <h2>Words that stand out</h2>
+      <p class="sub" id="w-sub"></p>
+      <div class="legend" id="w-legend"></div>
+      <div class="chart" id="w-chart"></div>
+      <details class="table"><summary>Show as table</summary><div class="tablewrap" id="w-table"></div></details>
+    </section>
+
+    <section class="card span2" id="c-cues">
+      <h2>How speakers were guessed</h2>
+      <p class="sub">Which context clues fired across the selected posts, colored by the speaker type each clue points to. A post can trigger several clues, and some point in different directions.</p>
+      <div class="legend" id="cue-legend"></div>
+      <div class="chart" id="cue-chart"></div>
+      <details class="table"><summary>Show as table</summary><div class="tablewrap" id="cue-table"></div></details>
+    </section>
+
+    <section class="card span2" id="c-posts">
+      <div class="posts-head">
+        <h2>Posts</h2>
+        <div class="controls">Sort
+          <select id="p-sort" aria-label="Sort posts">
+            <option value="new">Newest first</option>
+            <option value="old">Oldest first</option>
+            <option value="likes">Most liked</option>
+            <option value="neg">Most negative score</option>
+            <option value="pos">Most positive score</option>
+            <option value="rand">Random sample</option>
+          </select>
+        </div>
+      </div>
+      <p class="sub">Mentions, links and the author's own name are removed. Click “why?” to see the clues behind each speaker guess.</p>
+      <div id="p-list"></div>
+      <div class="more" id="p-more"></div>
+    </section>
+  </div>
+</main>
+<footer class="wrap" id="foot"></footer>
+<div class="tip" id="tip" role="status"></div>
+
+<script src="vendor/d3-7.9.0.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

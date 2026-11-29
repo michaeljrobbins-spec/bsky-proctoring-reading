@@ -1,0 +1,83 @@
+name: Collect and publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Days of history to collect"
+        default: "365"
+      validation_sample:
+        description: "Also write validation/sample_to_label.csv for hand-labeling"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "17 9 * * 1" # Mondays 09:17 UTC
+  push:
+    paths:
+      - "docs/**"
+      - "!docs/data/**"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: collect-and-publish
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests
+      - name: Collect, anonymize and annotate
+        env:
+          BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
+          BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
+        run: python -m pipeline.run --days "${{ inputs.days || '365' }}"
+      - name: Privacy check (no handles, DIDs or post URIs in published data)
+        run: |
+          if grep -Eq 'did:plc:|did:web:|at://|bsky\.social|"handle"|"description"' docs/data/*.json; then
+            echo "Identifying strings found in docs/data — refusing to publish." >&2
+            exit 1
+          fi
+      - name: Validation sample
+        if: inputs.validation_sample
+        run: python -m pipeline.validation sample --n 210
+      - name: Commit data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add docs/data validation
+          git diff --cached --quiet || git commit -m "Update anonymized dataset ($(date -u +%Y-%m-%d))"
+          git push
+
+  deploy:
+    needs: collect
+    if: >-
+      always() &&
+      (needs.collect.result == 'success' || needs.collect.result == 'skipped') &&
+      github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }} # picks up the data commit from the collect job
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deployment
+        uses: actions/deploy-pages@v4
