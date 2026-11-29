@@ -46,6 +46,7 @@ TEXT_RULES = [
     R("t_my_prof", "student", "text", r"\bmy (profs?|professors?|teachers?|instructors?|tas?|lecturers?)\b", 2.5, "refers to “my professor/teacher”"),
     R("t_as_student", "student", "text", r"\bas an? (\w+ )?(student|undergrad|grad student|phd student|freshman|sophomore)\b", 3, "“as a student”"),
     R("t_im_student", "student", "text", r"\b(i'?m|i am) (an? )?(\w+ )?(student|undergrad|freshman|sophomore|in college|in grad school|in nursing school|in law school)\b", 3, "“I’m a student”"),
+    R("t_prof_requires", "student", "text", r"\b(the|our|my) (instructors?|professors?|profs?|teachers?) (will |would |always )?(require[sd]?|make[s]?|made|force[sd]?|want[s]?) (us|me)\b", 2.5, "says “the instructor requires us…”"),
     R("t_classmates", "student", "text", r"\b(my|our) classmates?\b", 2.5, "mentions classmates"),
     R("t_my_grade", "student", "text", r"\bmy (grade|grades|gpa|transcript)\b", 2, "mentions “my grade/GPA”"),
     R("t_made_me", "student", "text", r"\b(make|makes|made|making|force[sd]?|forcing|require[sd]?|requiring) (me|us) (to )?(use|take|install|download|run|do)\b", 1.5, "required to use/take it"),
@@ -57,6 +58,7 @@ TEXT_RULES = [
     # --- educator -------------------------------------------------------
     R("t_my_students", "educator", "text", r"\b(my|our) students\b", 3, "refers to “my students”"),
     R("t_as_educator", "educator", "text", r"\bas an? (\w+ )?(professor|prof|teacher|instructor|educator|lecturer|faculty member|adjunct|ta|teaching assistant)\b", 3, "“as a professor/teacher”"),
+    R("t_im_educator", "educator", "text", r"\b(i'?m|i am) an? (\w+ ){0,2}(teacher|professor|instructor|educator|lecturer|adjunct)\b|\b(teacher|professor|prof|instructor|educator|lecturer|adjunct) here\b", 3, "“I’m a teacher” / “teacher here”"),
     R("t_i_teach", "educator", "text", r"\b(i teach|i'?m teaching|i taught|when i teach|i'?ve taught|i have taught)\b", 3, "“I teach”"),
     R("t_syllabus", "educator", "text", r"\bmy (syllabus|syllabi|courses|sections|gradebook|office hours|lesson plans?)\b", 2, "mentions “my syllabus/courses”"),
     R("t_grading", "educator", "text", r"\b(i'?m grading|i graded|grading (my|their|these|the) (exams?|tests?|finals?|papers?)|i proctor|i give (my|an?) (exam|test|quiz))\b", 2, "talks about grading/giving exams"),

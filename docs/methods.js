@@ -27,6 +27,7 @@
     m.queries.forEach((q) => { const li = document.createElement("li"); const c = document.createElement("code"); c.textContent = q; li.append(c); $("#queries").append(li); });
     $("#window").textContent = `Window: ${m.window.start} to ${m.window.end} (UTC), by post creation date.`;
     table("#tools", ["Tool", "Pattern (case-insensitive regular expression)"], Object.entries(m.tools), [1]);
+    $("#spam").textContent = m.spam_pattern || "(not recorded in this dataset)";
     const c = m.counts;
     const rows = [
       ["Search results returned (all queries, with duplicates)", fmt(c.search_hits)],

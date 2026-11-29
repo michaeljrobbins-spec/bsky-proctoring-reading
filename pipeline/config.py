@@ -35,6 +35,14 @@ TOPIC_MASK_WORDS = [
     "security", "secure",
 ]
 
+# Advertisements for paid exam-taking / cheating services. Deliberately
+# narrow: a student asking "how am I supposed to take my exam" must not match.
+SPAM_PATTERN = re.compile(
+    r"pay after (the )?exam|exam help services?|(we|i) (can )?take your (exam|test|class)"
+    r"|guaranteed (pass|score)|hire (an? )?(expert|someone) to take",
+    re.I,
+)
+
 WINDOW_DAYS = 365
 SLICE_DAYS = 7          # search window size; Bluesky search stops paginating deep
 MAX_PAGES_PER_SLICE = 60  # 100 posts/page; if hit, the slice is split in half

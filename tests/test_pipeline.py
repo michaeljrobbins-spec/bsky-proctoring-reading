@@ -68,6 +68,17 @@ def test_mixed_signals_are_unclear():
     assert role == "unclear" and conf == "mixed"
 
 
+def test_new_rules():
+    assert roles.infer(roles.text_cues("11th grade US History teacher here. we use lockdown browser"), [], [], False)[0] == "educator"
+    assert roles.infer(roles.text_cues("the instructor will require us to use Lockdown Browser"), [], [], False)[0] == "student"
+
+
+def test_spam_filter_is_narrow():
+    from pipeline import config
+    assert config.SPAM_PATTERN.search("Expert Exam Help Services PAY AFTER EXAM DONE")
+    assert not config.SPAM_PATTERN.search("Lockdown browser isn't working how am I supposed to take my exam")
+
+
 def test_no_clues_unclear():
     assert roles.infer(roles.text_cues("Proctorio is in the news again"), [], [], False)[0] == "unclear"
 

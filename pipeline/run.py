@@ -120,6 +120,9 @@ def process(raw_posts: list[dict], profiles: dict, start: datetime, end: datetim
         else:
             excluded["no tool name in post, link or quote"] += 1
             continue
+        if config.SPAM_PATTERN.search(text):
+            excluded["advertisement for exam-cheating services"] += 1
+            continue
         kept.append((p, author, rec, text, created, sorted(set(own) | set(ctx_tools)), ctx))
 
     # role clues from every kept post, grouped by author, for cross-post inference
@@ -175,6 +178,7 @@ def process(raw_posts: list[dict], profiles: dict, start: datetime, end: datetim
         "window": {"start": start.strftime("%Y-%m-%d"), "end": (end - timedelta(seconds=1)).strftime("%Y-%m-%d")},
         "queries": config.SEARCH_QUERIES,
         "tools": {k: v.pattern for k, v in config.TOOL_PATTERNS.items()},
+        "spam_pattern": config.SPAM_PATTERN.pattern,
         "counts": {
             "search_hits": raw_hits,
             "unique_posts": len({p["uri"] for p in raw_posts}),
