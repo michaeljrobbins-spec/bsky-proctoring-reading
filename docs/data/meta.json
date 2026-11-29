@@ -1,0 +1,365 @@
+{
+ "generated_at": "2026-11-29T01:42:02Z",
+ "window": {
+  "start": "2025-11-29",
+  "end": "2026-11-28"
+ },
+ "queries": [
+  "honorlock",
+  "proctorio",
+  "respondus",
+  "\"lockdown browser\"",
+  "\"respondus monitor\""
+ ],
+ "tools": {
+  "Honorlock": "honor\\s?lock",
+  "Proctorio": "proctorio",
+  "Respondus": "respondus|lock\\s?-?down\\s?browser"
+ },
+ "counts": {
+  "search_hits": 342,
+  "unique_posts": 311,
+  "kept": 234,
+  "unique_authors": 162,
+  "excluded": {
+   "author opted out of public (logged-out) visibility": 67,
+   "not tagged as English": 3,
+   "no tool name in post, link or quote": 7
+  }
+ },
+ "roles": {
+  "labels": {
+   "student": "Student",
+   "educator": "Educator",
+   "parent": "Parent",
+   "staff": "Ed/IT staff",
+   "commentator": "Press, research & advocacy",
+   "organization": "Organization",
+   "unclear": "Unclear"
+  },
+  "rules": [
+   {
+    "id": "t_my_prof",
+    "role": "student",
+    "source": "text",
+    "pattern": "\\bmy (profs?|professors?|teachers?|instructors?|tas?|lecturers?)\\b",
+    "weight": 2.5,
+    "label": "refers to “my professor/teacher”"
+   },
+   {
+    "id": "t_as_student",
+    "role": "student",
+    "source": "text",
+    "pattern": "\\bas an? (\\w+ )?(student|undergrad|grad student|phd student|freshman|sophomore)\\b",
+    "weight": 3,
+    "label": "“as a student”"
+   },
+   {
+    "id": "t_im_student",
+    "role": "student",
+    "source": "text",
+    "pattern": "\\b(i'?m|i am) (an? )?(\\w+ )?(student|undergrad|freshman|sophomore|in college|in grad school|in nursing school|in law school)\\b",
+    "weight": 3,
+    "label": "“I’m a student”"
+   },
+   {
+    "id": "t_classmates",
+    "role": "student",
+    "source": "text",
+    "pattern": "\\b(my|our) classmates?\\b",
+    "weight": 2.5,
+    "label": "mentions classmates"
+   },
+   {
+    "id": "t_my_grade",
+    "role": "student",
+    "source": "text",
+    "pattern": "\\bmy (grade|grades|gpa|transcript)\\b",
+    "weight": 2,
+    "label": "mentions “my grade/GPA”"
+   },
+   {
+    "id": "t_made_me",
+    "role": "student",
+    "source": "text",
+    "pattern": "\\b(make|makes|made|making|force[sd]?|forcing|require[sd]?|requiring) (me|us) (to )?(use|take|install|download|run|do)\\b",
+    "weight": 1.5,
+    "label": "required to use/take it"
+   },
+   {
+    "id": "t_have_to",
+    "role": "student",
+    "source": "text",
+    "pattern": "\\b(i|we) (have|had|got|need) to (use|install|download|take (my|an?|the|this) (exam|test|quiz|final|midterm))\\b",
+    "weight": 1,
+    "label": "“I have to use/take…”"
+   },
+   {
+    "id": "t_my_exam",
+    "role": "student",
+    "source": "text",
+    "pattern": "\\b(my|tomorrow'?s|tonight'?s) (exam|final|finals|midterm|midterms|quiz|test)s?\\b",
+    "weight": 1,
+    "label": "mentions “my exam/test”"
+   },
+   {
+    "id": "t_flagged_me",
+    "role": "student",
+    "source": "text",
+    "pattern": "\\b(flagged|accused|kicked) me\\b|\\bkicked me out\\b",
+    "weight": 1.5,
+    "label": "says it flagged/kicked them"
+   },
+   {
+    "id": "t_studying",
+    "role": "student",
+    "source": "text",
+    "pattern": "\\b(studying|study|cramming) for\\b",
+    "weight": 1,
+    "label": "studying for a test"
+   },
+   {
+    "id": "t_tuition",
+    "role": "student",
+    "source": "text",
+    "pattern": "\\b(my|our) tuition\\b|\\bpaying tuition\\b",
+    "weight": 1.5,
+    "label": "mentions paying tuition"
+   },
+   {
+    "id": "t_my_students",
+    "role": "educator",
+    "source": "text",
+    "pattern": "\\b(my|our) students\\b",
+    "weight": 3,
+    "label": "refers to “my students”"
+   },
+   {
+    "id": "t_as_educator",
+    "role": "educator",
+    "source": "text",
+    "pattern": "\\bas an? (\\w+ )?(professor|prof|teacher|instructor|educator|lecturer|faculty member|adjunct|ta|teaching assistant)\\b",
+    "weight": 3,
+    "label": "“as a professor/teacher”"
+   },
+   {
+    "id": "t_i_teach",
+    "role": "educator",
+    "source": "text",
+    "pattern": "\\b(i teach|i'?m teaching|i taught|when i teach|i'?ve taught|i have taught)\\b",
+    "weight": 3,
+    "label": "“I teach”"
+   },
+   {
+    "id": "t_syllabus",
+    "role": "educator",
+    "source": "text",
+    "pattern": "\\bmy (syllabus|syllabi|courses|sections|gradebook|office hours|lesson plans?)\\b",
+    "weight": 2,
+    "label": "mentions “my syllabus/courses”"
+   },
+   {
+    "id": "t_grading",
+    "role": "educator",
+    "source": "text",
+    "pattern": "\\b(i'?m grading|i graded|grading (my|their|these|the) (exams?|tests?|finals?|papers?)|i proctor|i give (my|an?) (exam|test|quiz))\\b",
+    "weight": 2,
+    "label": "talks about grading/giving exams"
+   },
+   {
+    "id": "t_colleagues",
+    "role": "educator",
+    "source": "text",
+    "pattern": "\\b(my|our) (colleagues|department|dept|chair|dean|faculty senate)\\b",
+    "weight": 1.5,
+    "label": "mentions colleagues/department"
+   },
+   {
+    "id": "t_assign",
+    "role": "educator",
+    "source": "text",
+    "pattern": "\\b(i|we) (assign|assigned|require|required|use|used|stopped using|refuse to use) (an? |the )?(exams?|tests?|quizz?es|proctoring|lockdown|it)\\b",
+    "weight": 0.75,
+    "label": "describes choosing to require/use it"
+   },
+   {
+    "id": "t_my_kid",
+    "role": "parent",
+    "source": "text",
+    "pattern": "\\bmy (son|daughter|kid|kids|child|children|teen|teenager)('s)?\\b",
+    "weight": 2.5,
+    "label": "mentions “my son/daughter/kid”"
+   },
+   {
+    "id": "t_as_staff",
+    "role": "staff",
+    "source": "text",
+    "pattern": "\\b(as an?|i'?m an?|i work as an?|i work in) (\\w+ )?(instructional designer|instructional technologist|edtech|ed tech|it support|it person|sysadmin|help ?desk|librarian|disability services|accessibility|testing center|advisor|administrator)\\b",
+    "weight": 3,
+    "label": "identifies as ed/IT staff"
+   },
+   {
+    "id": "t_tickets",
+    "role": "staff",
+    "source": "text",
+    "pattern": "\\b(support tickets?|help ?desk tickets?|our lms admin|we deployed|we rolled out|our license|our contract with)\\b",
+    "weight": 1.5,
+    "label": "talks about deploying/supporting it"
+   },
+   {
+    "id": "t_reporting",
+    "role": "commentator",
+    "source": "text",
+    "pattern": "\\b(i wrote about|my (article|piece|story|reporting|research|paper|study)|new (article|piece|report|paper|study) (on|about))\\b",
+    "weight": 1.5,
+    "label": "shares own writing/research"
+   },
+   {
+    "id": "b_staff",
+    "role": "staff",
+    "source": "bio",
+    "pattern": "\\b(instructional design(er)?|instructional technolog(y|ist)|ed ?tech|educational technolog(y|ist)|learning (designer|technolog(y|ist))|academic technolog(y|ist)|it (manager|director|support|admin)|sysadmin|librarian|disability services|accessibility (specialist|office|coordinator)|student (affairs|success|services|support)|registrar|testing center|academic advis(o|e)r)\\b",
+    "weight": 2.5,
+    "label": "bio: ed/IT staff role"
+   },
+   {
+    "id": "b_student",
+    "role": "student",
+    "source": "bio",
+    "pattern": "\\b(student|undergrad(uate)?|ph\\.?d\\.? (student|candidate)|doctoral (student|candidate)|grad student|class of '?\\d{2,4}|freshman|sophomore|(cs|nursing|law|med|pre-?med|psych) student|majoring in)\\b",
+    "weight": 2,
+    "label": "bio: student"
+   },
+   {
+    "id": "b_educator",
+    "role": "educator",
+    "source": "bio",
+    "pattern": "\\b(professor|prof\\b|lecturer|teacher|educator|faculty|instructor|adjunct|tenured?|teaching|teach (\\w+ )?(at|in)|pedagogy|pedagogue)\\b",
+    "weight": 2,
+    "label": "bio: educator"
+   },
+   {
+    "id": "b_parent",
+    "role": "parent",
+    "source": "bio",
+    "pattern": "\\b(mom|mum|mother|dad|father|parent) (of|to)\\b|\\b(homeschool(ing)?) (mom|parent|dad)\\b",
+    "weight": 1.5,
+    "label": "bio: parent"
+   },
+   {
+    "id": "b_commentator",
+    "role": "commentator",
+    "source": "bio",
+    "pattern": "\\b(journalist|reporter|correspondent|editor at|writer at|digital rights|civil liberties|privacy (advocate|researcher|lawyer)|surveillance researcher|policy (analyst|researcher)|eff\\b|aclu)\\b",
+    "weight": 2,
+    "label": "bio: press/research/advocacy"
+   },
+   {
+    "id": "b_org",
+    "role": "organization",
+    "source": "bio",
+    "pattern": "\\b(official (account|page)|we help|our platform|follow us|contact us)\\b",
+    "weight": 2,
+    "label": "bio: organization account"
+   },
+   {
+    "id": "vendor",
+    "role": "organization",
+    "source": "account",
+    "pattern": "honorlock|proctorio|respondus (in handle or display name)",
+    "weight": 5,
+    "label": "account name contains a proctoring vendor's name"
+   }
+  ],
+  "thresholds": {
+   "min_score": 2.0,
+   "high_score": 3.0,
+   "min_margin": 1.0,
+   "other_post_weight": 0.6
+  }
+ },
+ "themes": [
+  {
+   "id": "privacy",
+   "label": "Privacy & surveillance",
+   "pattern": "privacy|surveil|spyware|\\bspy(ing)?\\b|invasive|intrusive|creepy|big brother|data (collection|harvest|breach)|tracking|biometric|bipa|ferpa"
+  },
+  {
+   "id": "webcam",
+   "label": "Webcam & room scans",
+   "pattern": "webcam|camera|room scan|scan (of )?(my|the|your|their) (room|desk)|360|mirror|eye[- ]?track|eye movements?|looking away|face detection|recording (me|my|you)"
+  },
+  {
+   "id": "access",
+   "label": "Accessibility & disability",
+   "pattern": "disab|accessib|\\badhd\\b|autis|accommodat|neurodiverg|\\btics?\\b|stimm?ing|\\bblind\\b|\\bdeaf\\b|chronic (illness|pain)|\\bada\\b|screen reader"
+  },
+  {
+   "id": "anxiety",
+   "label": "Stress & anxiety",
+   "pattern": "anxi|stress|panic|mental health|terrif|scared|nervous|\\bcr(y|ying|ied)\\b|trauma|nightmare|dread"
+  },
+  {
+   "id": "integrity",
+   "label": "Cheating & integrity",
+   "pattern": "cheat|academic (integrity|dishonesty|misconduct)|honor code|dishonest|plagiar"
+  },
+  {
+   "id": "ai",
+   "label": "Generative AI",
+   "pattern": "chat ?gpt|\\bai\\b|\\bgpt|\\bllms?\\b|generative|\\bclaude\\b|gemini|copilot"
+  },
+  {
+   "id": "tech",
+   "label": "Technical problems",
+   "pattern": "crash|glitch|\\bbugg?y?\\b|kicked (me )?out|froze|freez|won'?t (load|open|work)|wi-?fi|internet (connection|went|dropped)|\\blag|error|didn'?t work|doesn'?t work|not working"
+  },
+  {
+   "id": "bias",
+   "label": "Bias & discrimination",
+   "pattern": "\\bbias|racis|skin tone|dark(er)? skin|facial recognition|face recognition|discriminat|black students|students of color"
+  },
+  {
+   "id": "flagged",
+   "label": "Flags & accusations",
+   "pattern": "\\bflag|accus|false positive|wrongly|suspicious"
+  },
+  {
+   "id": "cost",
+   "label": "Cost & equipment",
+   "pattern": "\\bcost|\\bfees?\\b|expensive|afford|\\bpay(ing)?\\b|chromebook|\\blinux\\b|\\blaptop|\\bipad\\b|hardware"
+  },
+  {
+   "id": "policy",
+   "label": "Policy, law & institutions",
+   "pattern": "lawsuit|\\bsued?\\b|court|ruling|petition|\\bban(ned|s)?\\b|policy|contract|legislat|\\blaw\\b|senate|administration|board of"
+  },
+  {
+   "id": "alternatives",
+   "label": "Assessment alternatives",
+   "pattern": "open[- ]book|oral exams?|in[- ]person (exam|test)|paper exams?|blue ?books?|project[- ]based|alternative assess|authentic assess|ungrading|take[- ]home"
+  }
+ ],
+ "sentiment": {
+  "method": "VADER 3.3.2 compound score",
+  "thresholds": [
+   -0.05,
+   0.05
+  ],
+  "topic_mask_words": [
+   "cheat",
+   "cheated",
+   "cheater",
+   "cheaters",
+   "cheating",
+   "cheats",
+   "dishonest",
+   "dishonesty",
+   "honor",
+   "honour",
+   "integrity",
+   "security",
+   "secure"
+  ]
+ }
+}
