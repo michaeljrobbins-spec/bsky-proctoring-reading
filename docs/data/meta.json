@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-29T01:42:02Z",
+ "generated_at": "2026-11-29T01:47:20Z",
  "window": {
   "start": "2025-11-29",
   "end": "2026-11-28"
@@ -16,15 +16,17 @@
   "Proctorio": "proctorio",
   "Respondus": "respondus|lock\\s?-?down\\s?browser"
  },
+ "spam_pattern": "pay after (the )?exam|exam help services?|(we|i) (can )?take your (exam|test|class)|guaranteed (pass|score)|hire (an? )?(expert|someone) to take",
  "counts": {
   "search_hits": 342,
   "unique_posts": 311,
-  "kept": 234,
+  "kept": 232,
   "unique_authors": 162,
   "excluded": {
    "author opted out of public (logged-out) visibility": 67,
    "not tagged as English": 3,
-   "no tool name in post, link or quote": 7
+   "no tool name in post, link or quote": 7,
+   "advertisement for exam-cheating services": 2
   }
  },
  "roles": {
@@ -61,6 +63,14 @@
     "pattern": "\\b(i'?m|i am) (an? )?(\\w+ )?(student|undergrad|freshman|sophomore|in college|in grad school|in nursing school|in law school)\\b",
     "weight": 3,
     "label": "“I’m a student”"
+   },
+   {
+    "id": "t_prof_requires",
+    "role": "student",
+    "source": "text",
+    "pattern": "\\b(the|our|my) (instructors?|professors?|profs?|teachers?) (will |would |always )?(require[sd]?|make[s]?|made|force[sd]?|want[s]?) (us|me)\\b",
+    "weight": 2.5,
+    "label": "says “the instructor requires us…”"
    },
    {
     "id": "t_classmates",
@@ -141,6 +151,14 @@
     "pattern": "\\bas an? (\\w+ )?(professor|prof|teacher|instructor|educator|lecturer|faculty member|adjunct|ta|teaching assistant)\\b",
     "weight": 3,
     "label": "“as a professor/teacher”"
+   },
+   {
+    "id": "t_im_educator",
+    "role": "educator",
+    "source": "text",
+    "pattern": "\\b(i'?m|i am) an? (\\w+ ){0,2}(teacher|professor|instructor|educator|lecturer|adjunct)\\b|\\b(teacher|professor|prof|instructor|educator|lecturer|adjunct) here\\b",
+    "weight": 3,
+    "label": "“I’m a teacher” / “teacher here”"
    },
    {
     "id": "t_i_teach",
