@@ -8,71 +8,91 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top wrap">
-  <h1>Proctoring on Bluesky</h1>
-  <p>An explorer for a year of public Bluesky posts that mention Honorlock, Proctorio or Respondus.
-     It's for looking around, not for conclusions. Every label is a machine guess you can check, and usernames have been removed.</p>
-  <nav><a href="methods.html">Methods &amp; limitations</a></nav>
-  <div class="facts" id="facts"></div>
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow" id="eyebrow">Research explorer · Bluesky</p>
+    <h1>Proctoring on Bluesky</h1>
+    <p class="lede">A year of public posts that mention Honorlock, Proctorio or Respondus. Use it to look around, not to draw conclusions:
+      every label is a machine guess you can inspect, and usernames have been removed.</p>
+    <div class="tiles" id="facts"></div>
+    <p class="hero-links"><a href="methods.html">Read the methods &amp; limitations →</a></p>
+  </div>
 </header>
 
-<section class="filters" aria-label="Filters">
-  <div class="wrap">
-    <div class="fgroup">
-      <span class="flabel">Dates</span>
-      <div class="chips" id="f-date"></div>
+<section class="wrap" aria-label="Filters">
+  <div class="panel filters">
+    <div class="panel-head">
+      <h2 class="panel-title">Filter the posts</h2>
+      <button class="link" id="reset" type="button">Clear all filters</button>
     </div>
-    <div class="fgroup">
-      <span class="flabel">Tool mentioned</span>
-      <div class="chips" id="f-tool"></div>
+    <div class="frow">
+      <div class="fgroup">
+        <span class="flabel">Dates</span>
+        <div class="chips" id="f-date"></div>
+      </div>
+      <div class="fgroup">
+        <span class="flabel">Tool mentioned</span>
+        <div class="chips" id="f-tool"></div>
+      </div>
+      <div class="fgroup">
+        <span class="flabel">Sentiment</span>
+        <div class="chips" id="f-sent"></div>
+      </div>
     </div>
-    <div class="fgroup">
-      <span class="flabel">Inferred speaker</span>
-      <div class="chips" id="f-role"></div>
+    <div class="frow">
+      <div class="fgroup">
+        <span class="flabel">Who seems to be speaking</span>
+        <div class="chips" id="f-role"></div>
+      </div>
     </div>
-    <div class="fgroup">
-      <span class="flabel">Speaker confidence</span>
-      <select id="f-conf" aria-label="Speaker confidence">
-        <option value="all">Any</option>
-        <option value="high">High-confidence guesses only</option>
-      </select>
+    <div class="frow frow-small">
+      <label class="fgroup">
+        <span class="flabel">Text contains</span>
+        <input type="search" id="f-q" placeholder="e.g. webcam, nursing">
+      </label>
+      <label class="fgroup">
+        <span class="flabel">Theme</span>
+        <select id="f-theme"><option value="">Any theme</option></select>
+      </label>
+      <label class="fgroup">
+        <span class="flabel">Speaker guesses</span>
+        <select id="f-conf">
+          <option value="all">All guesses</option>
+          <option value="high">High-confidence only</option>
+        </select>
+      </label>
+      <label class="fgroup">
+        <span class="flabel">Sentiment score</span>
+        <select id="f-score">
+          <option value="s">Standard VADER</option>
+          <option value="s2">Topic words masked</option>
+        </select>
+      </label>
     </div>
-    <div class="fgroup">
-      <span class="flabel">Sentiment</span>
-      <div class="chips" id="f-sent"></div>
-    </div>
-    <div class="fgroup">
-      <span class="flabel">Theme</span>
-      <select id="f-theme" aria-label="Theme"><option value="">Any theme</option></select>
-    </div>
-    <div class="fgroup">
-      <span class="flabel">Text contains</span>
-      <input type="search" id="f-q" placeholder="e.g. webcam, nursing" aria-label="Search post text">
-    </div>
-    <div class="fgroup">
-      <span class="flabel">Sentiment score</span>
-      <select id="f-score" aria-label="Sentiment score variant">
-        <option value="s">Standard VADER</option>
-        <option value="s2">Topic words masked</option>
-      </select>
-    </div>
-    <div class="fgroup"><span class="flabel">&nbsp;</span><button class="link" id="reset">Reset all</button></div>
   </div>
-  <div class="wrap status" id="status" aria-live="polite"></div>
 </section>
+
+<div class="statusbar" role="region" aria-label="Current selection">
+  <div class="wrap">
+    <div class="status" id="status" aria-live="polite"></div>
+    <div class="active" id="active"></div>
+  </div>
+</div>
 
 <main class="wrap">
   <div id="nodata" class="card empty" hidden></div>
-  <div class="grid" id="dash">
-    <section class="card span2" id="c-time">
+  <div id="dash">
+    <h2 class="section">Over time</h2>
+    <section class="card" id="c-time">
       <div class="card-head">
         <div>
-          <h2>Posts per week</h2>
-          <p class="sub">Drag across the chart to pick a date range. Other filters apply here; weeks outside the date range are faded.</p>
+          <h3>Posts over time</h3>
+          <p class="sub">Drag across the chart to choose a date range. The other filters apply; periods outside the date range are faded.</p>
         </div>
         <div class="controls">
-          Color by <span class="seg" id="tl-color"></span>
-          Show <span class="seg" id="tl-mode"></span>
+          <span class="seg" id="tl-unit" aria-label="Time unit"></span>
+          <span class="seg" id="tl-color" aria-label="Color by"></span>
+          <span class="seg" id="tl-mode" aria-label="Count or share"></span>
         </div>
       </div>
       <div class="legend" id="tl-legend"></div>
@@ -80,55 +100,63 @@
       <details class="table"><summary>Show as table</summary><div class="tablewrap" id="tl-table"></div></details>
     </section>
 
-    <section class="card" id="c-group">
-      <div class="card-head">
-        <div>
-          <h2>Sentiment within each group</h2>
-          <p class="sub">Each bar is 100% of that group's posts in the current selection. Click a segment to filter to it.</p>
+    <h2 class="section">Tone</h2>
+    <div class="grid">
+      <section class="card" id="c-group">
+        <div class="card-head">
+          <div>
+            <h3>Sentiment within each group</h3>
+            <p class="sub">Each bar adds up to 100% of that group's posts. Click a segment to filter to it.</p>
+          </div>
+          <div class="controls"><span class="seg" id="g-by" aria-label="Group by"></span></div>
         </div>
-        <div class="controls">Group by <span class="seg" id="g-by"></span></div>
-      </div>
-      <div class="legend" id="g-legend"></div>
-      <div class="chart" id="g-chart"></div>
-      <details class="table"><summary>Show as table</summary><div class="tablewrap" id="g-table"></div></details>
-    </section>
+        <div class="legend" id="g-legend"></div>
+        <div class="chart" id="g-chart"></div>
+        <details class="table"><summary>Show as table</summary><div class="tablewrap" id="g-table"></div></details>
+      </section>
 
-    <section class="card" id="c-hist">
-      <h2>Distribution of sentiment scores</h2>
-      <p class="sub">VADER compound score from −1 (most negative) to +1 (most positive). A spike at 0 usually means no words in the lexicon matched, not that the post was calm.</p>
-      <div class="chart" id="h-chart"></div>
-      <details class="table"><summary>Show as table</summary><div class="tablewrap" id="h-table"></div></details>
-    </section>
+      <section class="card" id="c-hist">
+        <h3>Spread of sentiment scores</h3>
+        <p class="sub">From −1 (most negative) to +1 (most positive). The tall bar at 0 is mostly posts with no emotional words in VADER's word list, not necessarily calm ones.</p>
+        <div class="chart" id="h-chart"></div>
+        <details class="table"><summary>Show as table</summary><div class="tablewrap" id="h-table"></div></details>
+      </section>
+    </div>
 
-    <section class="card" id="c-theme">
-      <h2>Themes</h2>
-      <p class="sub">Share of selected posts matching each keyword theme. The tick marks the share across all posts. Click a bar to filter by that theme.</p>
-      <div class="legend" id="th-legend"></div>
-      <div class="chart" id="th-chart"></div>
-      <details class="table"><summary>Show as table</summary><div class="tablewrap" id="th-table"></div></details>
-    </section>
+    <h2 class="section">Topics and language</h2>
+    <div class="grid">
+      <section class="card" id="c-theme">
+        <h3>Themes</h3>
+        <p class="sub">How often each keyword theme appears in the selection, compared with all posts. Click a theme to filter.</p>
+        <div class="legend" id="th-legend"></div>
+        <div class="chart" id="th-chart"></div>
+        <details class="table"><summary>Show as table</summary><div class="tablewrap" id="th-table"></div></details>
+      </section>
 
-    <section class="card" id="c-words">
-      <h2>Words that stand out</h2>
-      <p class="sub" id="w-sub"></p>
-      <div class="legend" id="w-legend"></div>
-      <div class="chart" id="w-chart"></div>
-      <details class="table"><summary>Show as table</summary><div class="tablewrap" id="w-table"></div></details>
-    </section>
+      <section class="card" id="c-words">
+        <h3>Words that stand out</h3>
+        <p class="sub" id="w-sub"></p>
+        <div class="legend" id="w-legend"></div>
+        <div class="chart" id="w-chart"></div>
+        <details class="table"><summary>Show as table</summary><div class="tablewrap" id="w-table"></div></details>
+      </section>
+    </div>
 
-    <section class="card span2" id="c-cues">
-      <h2>How speakers were guessed</h2>
-      <p class="sub">Which context clues fired across the selected posts, colored by the speaker type each clue points to. A post can trigger several clues, and some point in different directions.</p>
+    <h2 class="section">Who seems to be speaking</h2>
+    <section class="card" id="c-cues">
+      <h3>Clues behind the speaker guesses</h3>
+      <p class="sub">Which context clues matched in the selected posts, colored by the kind of speaker each clue points to. A post can match several clues, sometimes pointing in different directions.</p>
       <div class="legend" id="cue-legend"></div>
       <div class="chart" id="cue-chart"></div>
       <details class="table"><summary>Show as table</summary><div class="tablewrap" id="cue-table"></div></details>
     </section>
 
-    <section class="card span2" id="c-posts">
+    <h2 class="section">Read the posts</h2>
+    <section class="card" id="c-posts">
       <div class="posts-head">
-        <h2>Posts</h2>
-        <div class="controls">Sort
-          <select id="p-sort" aria-label="Sort posts">
+        <p class="sub">Mentions, links and the author's own name are removed. Open “Why these labels?” on any post to see what each label is based on.</p>
+        <label class="controls">Sort
+          <select id="p-sort">
             <option value="new">Newest first</option>
             <option value="old">Oldest first</option>
             <option value="likes">Most liked</option>
@@ -136,9 +164,8 @@
             <option value="pos">Most positive score</option>
             <option value="rand">Random sample</option>
           </select>
-        </div>
+        </label>
       </div>
-      <p class="sub">Mentions, links and the author's own name are removed. Click “why?” to see the clues behind each speaker guess.</p>
       <div id="p-list"></div>
       <div class="more" id="p-more"></div>
     </section>

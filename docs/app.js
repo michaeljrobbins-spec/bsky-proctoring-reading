@@ -18,17 +18,17 @@
   const SENT_LABEL = { negative: "Negative", neutral: "Neutral", positive: "Positive" };
   const SRC = { t: "post text", b: "profile bio", o: "same author's other post", a: "account name" };
   const CTX = { link: "matched via linked article", quote: "matched via quoted post" };
-  const STOP = new Set(("the and for that this with you your are was but not have has had just they them their what when where who why how all any can could would should will about from into out over than then there these those its it's i'm im i've ive i'd don't dont didn't doesn't isn't can't cant won't wasn't aren't our ours we us my me mine she her he him his hers one get got getting gets make makes made like also even still really very much more most some such only own same too here now again ever every because being been were did does doing done going gone want wants use used using uses take took takes taking yes yeah lol well thing things way ways something anything nothing people person time times day days year years let lets know think see say said says new via amp just").split(" "));
+  const STOP = new Set(("the and for that this with you your are was but not have has had just they them their what when where who why how all any can could would should will about from into out over than then there these those its it's i'm im i've ive i'd don't dont didn't doesn't isn't can't cant won't wasn't aren't our ours we us my me mine she her he him his hers one get got getting gets make makes made like also even still really very much more most some such only own same too here now again ever every because being been were did does doing done going gone want wants use used using uses take took takes taking yes yeah lol well thing things way ways something anything nothing people person time times day days year years let lets know think see say said says new via amp just which while after before being who's that's there's what's here's").split(" "));
   const DROP = new Set(["honorlock", "proctorio", "respondus", "lockdown", "browser", "honor", "lock", "monitor", "user", "link", "name", "email", "phone"]);
 
   let ALL = [], META = null, ROLE_LABEL = {}, RULES = {}, THEMES = [], THEME_LABEL = {};
-  let WEEKS = [], W_START, W_END, AUTHOR_N = new Map();
+  let W_START, W_END, AUTHOR_N = new Map();
   let filtered = [], undated = [];
 
   const state = {
     range: null, tools: new Set(), roles: new Set(), sents: new Set(),
     conf: "all", theme: "", q: "", score: "s",
-    color: "sentiment", tlMode: "count", groupBy: "role", sort: "new", shown: 20,
+    color: "sentiment", tlMode: "count", unit: "month", groupBy: "role", sort: "new", shown: 20,
   };
 
   const colorOf = {
@@ -74,11 +74,11 @@
     THEMES.forEach((t) => (THEME_LABEL[t.id] = t.label));
     W_START = parseDay(meta.window.start);
     W_END = parseDay(meta.window.end);
-    WEEKS = d3.utcMonday.range(d3.utcMonday.floor(W_START), d3.utcDay.offset(W_END, 1));
 
     posts.forEach((p) => {
       p._date = parseDay(p.d);
       p._week = +d3.utcMonday.floor(p._date);
+      p._month = +d3.utcMonth.floor(p._date);
       p._l1 = label(p.s);
       p._l2 = label(p.s2);
       p._lx = p.x.toLowerCase();
@@ -152,20 +152,20 @@
     const items = [
       ["Posts", fmtN(c.kept)],
       ["Distinct authors", fmtN(c.unique_authors)],
-      ["Window", `${fmtDay(W_START)} – ${fmtDay(W_END)}`],
-      ["Collected", fmtDay(new Date(META.generated_at))],
-      ["Excluded during cleaning", fmtN(excl)],
+      ["Removed in cleaning", fmtN(excl)],
+      ["Last collected", d3.utcFormat("%b %-d, %Y")(new Date(META.generated_at))],
     ];
+    $("#eyebrow").textContent = `Research explorer · Bluesky · ${d3.utcFormat("%b %Y")(W_START)} – ${d3.utcFormat("%b %Y")(W_END)}`;
     const el = $("#facts");
     items.forEach(([k, v]) => {
-      const s = document.createElement("span");
-      s.append(k + ": ");
-      const b = document.createElement("b");
-      b.textContent = v;
-      s.append(b);
-      el.append(s);
+      const t = document.createElement("div");
+      t.className = "tile";
+      const kk = document.createElement("div"); kk.className = "k"; kk.textContent = k;
+      const vv = document.createElement("div"); vv.className = "v"; vv.textContent = v;
+      t.append(kk, vv);
+      el.append(t);
     });
-    $("#foot").textContent = `Dataset generated ${META.generated_at}. Speaker, sentiment and theme labels are automated guesses; see Methods for how each is produced and where it goes wrong.`;
+    $("#foot").textContent = `Data covers ${fmtDay(W_START)} to ${fmtDay(W_END)} and was generated ${META.generated_at}. Speaker, sentiment and theme labels are automated guesses; the Methods page explains how each is made and where it goes wrong.`;
   }
 
   function chip(parent, text, pressed, onClick, color) {
@@ -227,7 +227,7 @@
       chip(d, name, on, () => { state.range = r; update(); });
     });
     if (!matched && state.range) {
-      chip(d, `${fmtDay(parseDay(state.range[0]))} – ${fmtDay(parseDay(state.range[1]))} ✕`, true, () => { state.range = null; update(); });
+      chip(d, `${fmtDay(parseDay(state.range[0]))} – ${fmtDay(parseDay(state.range[1]))}`, true, () => { state.range = null; update(); });
     }
     const t = $("#f-tool"); t.replaceChildren();
     TOOL_ORDER.forEach((k) => chip(t, k, state.tools.has(k), () => { toggle(state.tools, k); update(); }, colorOf.tool(k)));
@@ -247,8 +247,28 @@
     el.replaceChildren();
     const b1 = document.createElement("b"); b1.textContent = fmtN(filtered.length);
     const b2 = document.createElement("b"); b2.textContent = fmtN(authors);
-    el.append("Showing ", b1, ` of ${fmtN(ALL.length)} posts, from `, b2, " distinct authors.");
-    if (state.score === "s2") el.append(" Sentiment uses the topic-masked score.");
+    el.append("Showing ", b1, ` of ${fmtN(ALL.length)} posts · `, b2, " authors");
+    if (state.score === "s2") el.append(" · topic-masked sentiment");
+
+    const act = $("#active");
+    act.replaceChildren();
+    const pill = (text, onRemove) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "pill";
+      b.setAttribute("aria-label", "Remove filter: " + text);
+      const x = document.createElement("span"); x.className = "x"; x.textContent = "×"; x.setAttribute("aria-hidden", "true");
+      b.append(text, x);
+      b.addEventListener("click", () => { onRemove(); update(); });
+      act.append(b);
+    };
+    if (state.range) pill(`${fmtDay(parseDay(state.range[0]))} – ${fmtDay(parseDay(state.range[1]))}`, () => (state.range = null));
+    state.tools.forEach((k) => pill(k, () => state.tools.delete(k)));
+    state.roles.forEach((k) => pill(ROLE_LABEL[k], () => state.roles.delete(k)));
+    state.sents.forEach((k) => pill(SENT_LABEL[k], () => state.sents.delete(k)));
+    if (state.theme) pill(state.theme === "none" ? "No theme" : THEME_LABEL[state.theme], () => (state.theme = ""));
+    if (state.conf === "high") pill("High-confidence guesses", () => (state.conf = "all"));
+    if (state.q) pill(`“${state.q}”`, () => { state.q = ""; $("#f-q").value = ""; });
   }
 
   function seg(container, opts, current, onPick) {
@@ -265,6 +285,7 @@
   }
   function buildControls() {
     const draw = () => {
+      seg("#tl-unit", [["month", "Month"], ["week", "Week"]], state.unit, (v) => { state.unit = v; draw(); renderTimeline(); });
       seg("#tl-color", [["sentiment", "Sentiment"], ["role", "Speaker"], ["tool", "Tool"]], state.color, (v) => { state.color = v; draw(); renderTimeline(); });
       seg("#tl-mode", [["count", "Count"], ["share", "Share"]], state.tlMode, (v) => { state.tlMode = v; draw(); renderTimeline(); });
       seg("#g-by", [["role", "Speaker"], ["tool", "Tool"], ["theme", "Theme"]], state.groupBy, (v) => { state.groupBy = v; draw(); renderGroups(); });
@@ -362,7 +383,7 @@
   function emptyChart(el, msg) {
     const e = document.createElement("div");
     e.className = "empty";
-    e.textContent = msg || "No posts match the current filters.";
+    e.textContent = msg || "No posts match these filters. Remove one using the chips in the bar above.";
     $(el).replaceChildren(e);
   }
 
@@ -380,92 +401,110 @@
   // ------------------------------------------------------------ timeline
   function renderTimeline() {
     const el = $("#tl-chart");
+    const monthly = state.unit === "month";
+    const iv = monthly ? d3.utcMonth : d3.utcMonday;
+    const BUCKETS = iv.range(iv.floor(W_START), d3.utcDay.offset(W_END, 1));
+    const bkey = (p) => (monthly ? p._month : p._week);
+    const bEnd = (b) => d3.utcDay.offset(iv.offset(b, 1), -1); // last day in bucket
+    if (!undated.length) { $("#tl-legend").replaceChildren(); $("#tl-table").replaceChildren(); return emptyChart("#tl-chart"); }
     const keys = keysOf[state.color]();
     const color = (k) => colorOf[state.color](k);
     const kf = keyOf[state.color];
-    const byWeek = new Map(WEEKS.map((w) => [+w, Object.fromEntries(keys.map((k) => [k, 0]))]));
-    undated.forEach((p) => { const r = byWeek.get(p._week); if (r) r[kf(p)]++; });
-    const totals = new Map([...byWeek].map(([w, r]) => [w, d3.sum(keys, (k) => r[k])]));
+    const byB = new Map(BUCKETS.map((b) => [+b, Object.fromEntries(keys.map((k) => [k, 0]))]));
+    undated.forEach((p) => { const r = byB.get(bkey(p)); if (r) r[kf(p)]++; });
+    const totals = new Map([...byB].map(([b, r]) => [b, d3.sum(keys, (k) => r[k])]));
     const share = state.tlMode === "share";
-    const present = keys.filter((k) => d3.some(byWeek.values(), (r) => r[k] > 0));
+    const present = keys.filter((k) => d3.some(byB.values(), (r) => r[k] > 0));
     legend("#tl-legend", present.map((k) => [labelOf[state.color](k), color(k)]));
 
-    const W = el.clientWidth || 800, H = 240, m = { t: 10, r: 8, b: 26, l: 44 };
-    const n = WEEKS.length, step = (W - m.l - m.r) / n;
-    const bw = Math.max(1, Math.min(24, step * 0.78)), off = (step - bw) / 2;
+    const W = el.clientWidth || 800, H = 260, m = { t: monthly ? 22 : 12, r: 8, b: 28, l: 40 };
+    const n = BUCKETS.length, step = (W - m.l - m.r) / n;
+    const bw = Math.max(1, Math.min(24, step * 0.7)), off = (step - bw) / 2;
     const xi = (i) => m.l + i * step;
     const maxV = share ? 1 : d3.max(totals.values()) || 1;
     const y = d3.scaleLinear([0, maxV], [H - m.b, m.t]).nice();
-    const xt = d3.scaleUtc([WEEKS[0], d3.utcDay.offset(WEEKS[n - 1], 7)], [m.l, W - m.r]);
+    const yt = y.ticks(4).filter((d) => share || Number.isInteger(d));
 
     const svg = d3.create("svg").attr("width", W).attr("height", H).attr("role", "img")
-      .attr("aria-label", "Weekly post counts, stacked by " + state.color);
-    svg.append("g").attr("class", "grid").selectAll("line").data(y.ticks(4)).join("line")
+      .attr("aria-label", `Posts per ${state.unit}, stacked by ${state.color}`);
+    svg.append("g").attr("class", "grid").selectAll("line").data(yt).join("line")
       .attr("x1", m.l).attr("x2", W - m.r).attr("y1", (d) => y(d)).attr("y2", (d) => y(d));
-    svg.append("g").attr("transform", `translate(${m.l - 6},0)`).selectAll("text").data(y.ticks(4)).join("text")
-      .attr("y", (d) => y(d)).attr("dy", "0.32em").attr("text-anchor", "end")
+    svg.append("g").selectAll("text").data(yt).join("text")
+      .attr("x", m.l - 8).attr("y", (d) => y(d)).attr("dy", "0.32em").attr("text-anchor", "end")
       .text((d) => (share ? fmtPct(d) : d3.format("~s")(d)));
-    const ax = svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`)
-      .call(d3.axisBottom(xt).ticks(d3.utcMonth.every(W < 560 ? 2 : 1)).tickSize(4)
-        .tickFormat((d) => (d.getUTCMonth() === 0 ? d3.utcFormat("%b %Y")(d) : d3.utcFormat("%b")(d))));
-    ax.select(".domain").attr("stroke", css("--axis"));
+    svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(0)).attr("y2", y(0)).attr("stroke", css("--axis"));
 
-    const inRange = (w) => !state.range || (dayStr(d3.utcDay.offset(w, 6)) >= state.range[0] && dayStr(w) <= state.range[1]);
+    // x labels: every month (or every other on narrow screens), placed under the bucket that holds the 1st
+    const every = W < 560 ? 2 : 1;
+    BUCKETS.forEach((b, i) => {
+      const first = monthly ? b : d3.utcMonth.ceil(b);
+      if (!monthly && +first > +bEnd(b)) return; // week doesn't contain a 1st
+      const mi = first.getUTCFullYear() * 12 + first.getUTCMonth();
+      if (mi % every) return;
+      const lbl = first.getUTCMonth() === 0 || i === 0 ? d3.utcFormat("%b %Y")(first) : d3.utcFormat("%b")(first);
+      svg.append("text").attr("x", xi(i) + step / 2).attr("y", H - m.b + 18).attr("text-anchor", monthly ? "middle" : "start").text(lbl);
+    });
+
+    const inRange = (b) => !state.range || (dayStr(bEnd(b)) >= state.range[0] && dayStr(b) <= state.range[1]);
     const g = svg.append("g");
-    WEEKS.forEach((w, i) => {
-      const r = byWeek.get(+w), tot = totals.get(+w);
+    BUCKETS.forEach((b, i) => {
+      const r = byB.get(+b), tot = totals.get(+b);
       if (!tot) return;
       let acc = 0;
       const segs = keys.filter((k) => r[k] > 0);
-      const col = g.append("g").attr("class", inRange(w) ? null : "dim");
+      const col = g.append("g").attr("class", inRange(b) ? null : "dim");
+      const x = xi(i) + off;
       segs.forEach((k, j) => {
         const v = share ? r[k] / tot : r[k];
         const y0 = y(acc), y1 = y(acc + v);
         acc += v;
-        let top = y1, bot = y0 - (j > 0 ? 2 : 0);
+        const top = y1, bot = y0 - (j > 0 ? 2 : 0);
         const h = bot - top;
         if (h <= 0.5) return;
-        const x = xi(i) + off;
         if (j === segs.length - 1) col.append("path").attr("d", colPath(x, top, bw, h, 4)).attr("fill", color(k));
         else col.append("rect").attr("x", x).attr("y", top).attr("width", bw).attr("height", h).attr("fill", color(k));
       });
+      if (monthly && !share) col.append("text").attr("class", "cap").attr("x", x + bw / 2).attr("y", y(tot) - 6).attr("text-anchor", "middle").text(fmtN(tot));
     });
 
     const hover = svg.append("rect").attr("fill", css("--wash")).attr("y", m.t).attr("height", H - m.b - m.t)
-      .attr("width", step).attr("visibility", "hidden").attr("pointer-events", "none");
-    g.lower(); svg.select(".grid").lower();
+      .attr("width", step).attr("rx", 4).attr("visibility", "hidden").attr("pointer-events", "none");
+    hover.lower(); svg.select(".grid").lower();
 
     const brush = d3.brushX().extent([[m.l, m.t], [W - m.r, H - m.b]])
       .on("end", (ev) => {
         if (!ev.sourceEvent) return;
         if (!ev.selection) { if (state.range) { state.range = null; update(); } return; }
-        const [a, b] = ev.selection;
+        const [a, c] = ev.selection;
         const i0 = Math.max(0, Math.floor((a - m.l) / step));
-        const i1 = Math.min(n - 1, Math.max(i0, Math.ceil((b - m.l) / step) - 1));
-        const s = d3.max([WEEKS[i0], W_START]), e = d3.min([d3.utcDay.offset(WEEKS[i1], 6), W_END]);
+        const i1 = Math.min(n - 1, Math.max(i0, Math.ceil((c - m.l) / step) - 1));
+        const s = d3.max([BUCKETS[i0], W_START]), e = d3.min([bEnd(BUCKETS[i1]), W_END]);
         state.range = [dayStr(s), dayStr(e)];
         update();
       });
     const bg = svg.append("g").attr("class", "brush").call(brush);
     if (state.range) {
-      const a = xt(parseDay(state.range[0])), b = xt(d3.utcDay.offset(parseDay(state.range[1]), 1));
-      bg.call(brush.move, [Math.max(m.l, a), Math.min(W - m.r, b)]);
+      const i0 = BUCKETS.findIndex((b) => dayStr(bEnd(b)) >= state.range[0]);
+      let i1 = BUCKETS.length - 1;
+      while (i1 > 0 && dayStr(BUCKETS[i1]) > state.range[1]) i1--;
+      if (i0 >= 0 && i1 >= i0) bg.call(brush.move, [xi(i0), xi(i1 + 1)]);
     }
+    const fmtB = (b) => (monthly ? d3.utcFormat("%B %Y")(b) : `Week of ${fmtWeek(b)}, ${b.getUTCFullYear()}`);
     svg.on("pointermove", (ev) => {
       const [mx] = d3.pointer(ev);
       const i = Math.floor((mx - m.l) / step);
       if (i < 0 || i >= n) { hover.attr("visibility", "hidden"); return hideTip(); }
-      const w = WEEKS[i], r = byWeek.get(+w), tot = totals.get(+w);
+      const b = BUCKETS[i], r = byB.get(+b), tot = totals.get(+b);
       hover.attr("x", xi(i)).attr("visibility", "visible");
       const rows = keys.filter((k) => r[k] > 0).reverse()
         .map((k) => [labelOf[state.color](k), share ? `${fmtPct(r[k] / tot)} (${r[k]})` : fmtN(r[k]), color(k)]);
       rows.push(["Total", fmtN(tot)]);
-      showTip(ev, `Week of ${fmtWeek(w)}, ${w.getUTCFullYear()}`, rows);
+      showTip(ev, fmtB(b), rows);
     }).on("pointerleave", () => { hover.attr("visibility", "hidden"); hideTip(); });
 
     el.replaceChildren(svg.node());
-    table("#tl-table", ["Week starting", ...present.map(labelOf[state.color]), "Total"],
-      WEEKS.filter((w) => totals.get(+w)).map((w) => [dayStr(w), ...present.map((k) => byWeek.get(+w)[k]), totals.get(+w)]));
+    table("#tl-table", [monthly ? "Month" : "Week starting", ...present.map(labelOf[state.color]), "Total"],
+      BUCKETS.filter((b) => totals.get(+b)).map((b) => [monthly ? d3.utcFormat("%Y-%m")(b) : dayStr(b), ...present.map((k) => byB.get(+b)[k]), totals.get(+b)]));
   }
 
   // ------------------------------------------------------------- groups
@@ -483,11 +522,15 @@
       return { k, name, n: ps.length, c, mean: d3.mean(ps, scoreOf) };
     });
     if (!filtered.length) return emptyChart("#g-chart");
+    const emptyGroups = groups.filter((g) => !g.n).map((g) => g.name);
+    const allGroups = groups;
+    groups = groups.filter((g) => g.n);
+    const SMALL = 20;
 
     const el = $("#g-chart");
     const W = el.clientWidth || 500;
     const rowH = 30, bh = 20;
-    const lw = Math.min(170, W * 0.36), rw = 64;
+    const lw = Math.min(180, W * 0.36), rw = 96;
     const H = groups.length * rowH + 4;
     const x = d3.scaleLinear([0, 1], [lw, W - rw]);
     const svg = d3.create("svg").attr("width", W).attr("height", H);
@@ -497,7 +540,7 @@
       g.append("text").attr("class", "lbl").attr("x", lw - 8).attr("y", y0 + bh / 2).attr("dy", "0.32em")
         .attr("text-anchor", "end").text(gp.name);
       g.append("text").attr("class", "val").attr("x", W - rw + 8).attr("y", y0 + bh / 2).attr("dy", "0.32em")
-        .text(gp.n ? "n = " + fmtN(gp.n) : "no posts");
+        .text(gp.n < SMALL ? `n = ${fmtN(gp.n)} · small` : "n = " + fmtN(gp.n));
       if (!gp.n) return;
       let acc = 0;
       const segs = SENT.filter((s) => gp.c[s] > 0);
@@ -528,8 +571,13 @@
       });
     });
     el.replaceChildren(svg.node());
+    const notes = [];
+    if (groups.some((g) => g.n < SMALL)) notes.push(`Groups marked “small” have fewer than ${SMALL} posts, so a few posts can swing their percentages a lot.`);
+    if (emptyGroups.length) notes.push(`No posts in the selection for: ${emptyGroups.join(", ")}.`);
+    if (by === "tool") notes.push("A post that names more than one tool counts in each.");
+    if (notes.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = notes.join(" "); el.append(p); }
     table("#g-table", ["Group", "Posts", "Negative", "Neutral", "Positive", "Mean score"],
-      groups.map((g) => [g.name, g.n, g.c.negative, g.c.neutral, g.c.positive, g.mean == null ? "–" : g.mean.toFixed(3)]));
+      allGroups.map((g) => [g.name, g.n, g.c.negative, g.c.neutral, g.c.positive, g.mean == null ? "–" : g.mean.toFixed(3)]));
   }
   function applyGroupFilter(by, k, s) {
     const same = state.sents.size === 1 && state.sents.has(s);
@@ -595,7 +643,7 @@
       g.append("text").attr("class", "lbl").attr("x", lw - 8).attr("y", y0 + bh / 2).attr("dy", "0.32em").attr("text-anchor", "end").text(r.name);
       const w = x(r.sel) - lw;
       if (w > 0.5) g.append("path").attr("class", "mark").attr("d", barPath(lw, y0, w, bh, 4)).attr("fill", fill);
-      g.append("rect").attr("x", x(r.all) - 1).attr("y", y0 - 3).attr("width", 2).attr("height", bh + 6).attr("rx", 1).attr("fill", css("--ink"));
+      if (!r.noTick) g.append("rect").attr("x", x(r.all) - 1).attr("y", y0 - 3).attr("width", 2).attr("height", bh + 6).attr("rx", 1).attr("fill", css("--ink"));
       g.append("text").attr("class", "val").attr("x", W - rw + 8).attr("y", y0 + bh / 2).attr("dy", "0.32em")
         .text(`${fmtPct(r.sel)} · ${fmtN(r.selN)}`);
       g.append("rect").attr("class", "hit").attr("x", 0).attr("y", i * rowH).attr("width", W).attr("height", rowH)
@@ -655,7 +703,7 @@
     if (whole || nR < 20) {
       $("#w-sub").textContent = "The most common words across all posts. Filter to a subset to see which words set it apart from everything else.";
       rows = [...sel].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([w, c]) => ({
-        key: w, name: w, selN: c, sel: c / nS, allN: DF_ALL.get(w), all: DF_ALL.get(w) / ALL.length,
+        key: w, name: w, selN: c, sel: c / nS, allN: DF_ALL.get(w), all: DF_ALL.get(w) / ALL.length, noTick: true,
       }));
     } else {
       $("#w-sub").textContent = "Words most over-represented in the selection compared with all other posts (weighted log-odds, Monroe et al. 2008). Bar: share of selected posts with the word. Tick: share of other posts. Click a word to search for it.";
@@ -671,8 +719,14 @@
       });
       rows = scored.filter((r) => r.z > 1.96).sort((a, b) => b.z - a.z).slice(0, 15);
     }
-    legend("#w-legend", [["Selected posts", css("--series")], [whole || nR < 20 ? "All posts" : "Other posts", css("--ink"), "tick"]]);
+    legend("#w-legend", whole || nR < 20 ? [["Share of posts containing the word", css("--series")]] : [["Selected posts", css("--series")], ["Other posts", css("--ink"), "tick"]]);
     shareBars("#w-chart", rows, (w) => { state.q = state.q === w ? "" : w; update(); }, "posts");
+    if (!whole && nR >= 20 && rows.length < 5) {
+      const n = document.createElement("p");
+      n.className = "note";
+      n.textContent = `Only ${rows.length === 0 ? "no" : rows.length} word${rows.length === 1 ? "" : "s"} clear${rows.length === 1 ? "s" : ""} the bar for standing out: with ${fmtN(nS)} selected posts, most differences are too small to tell apart from chance.`;
+      $("#w-chart").append(n);
+    }
     table("#w-table", ["Word", "Selected posts", "Share", whole ? "All posts" : "Other posts", "Share", "z"],
       rows.map((r) => [r.name, r.selN, fmtPct(r.sel), r.allN, fmtPct(r.all), r.z == null ? "–" : r.z.toFixed(1)]));
   }
@@ -699,7 +753,7 @@
     const x = d3.scaleLinear([0, d3.max(rows, (r) => r.n) || 1], [lw, W - rw]);
     const svg = d3.create("svg").attr("width", W).attr("height", H);
     const clip = (s, max) => (s.length > max ? s.slice(0, max - 1) + "…" : s);
-    const maxChars = Math.floor(lw / 6.4);
+    const maxChars = Math.floor(lw / 7);
     rows.forEach((r, i) => {
       const y0 = i * rowH + (rowH - bh) / 2;
       svg.append("text").attr("class", "lbl").attr("x", lw - 8).attr("y", y0 + bh / 2).attr("dy", "0.32em").attr("text-anchor", "end").text(clip(r.name, maxChars));
@@ -763,13 +817,15 @@
   function postCard(p) {
     const card = el("article", "post");
     const meta = el("div", "meta");
-    meta.append(el("span", null, fmtDay(p._date)), el("span", null, p.tools.join(" + ")));
-    if (p.reply) meta.append(el("span", null, "reply"));
-    if (CTX[p.ctx]) meta.append(el("span", null, CTX[p.ctx]));
-    else if (p.quote) meta.append(el("span", null, "quotes a post"));
-    meta.append(el("span", null, `♥ ${p.lk} · ↻ ${p.rp} · 💬 ${p.rc}`));
+    const plural = (n, w) => `${fmtN(n)} ${w}${n === 1 ? "" : "s"}`;
+    meta.append(el("span", null, fmtDay(p._date)), el("span", "tool", p.tools.join(" + ")));
+    if (p.reply) meta.append(el("span", null, "Reply"));
+    if (CTX[p.ctx]) meta.append(el("span", null, CTX[p.ctx][0].toUpperCase() + CTX[p.ctx].slice(1)));
+    else if (p.quote) meta.append(el("span", null, "Quotes a post"));
+    meta.append(el("span", null, `${plural(p.lk, "like")}, ${plural(p.rp, "repost")}, ${plural(p.rc, "reply").replace("replys", "replies")}`));
     const an = AUTHOR_N.get(p.a);
-    if (an > 1) meta.append(el("span", null, `author has ${an} posts in this dataset`));
+    if (an > 1) meta.append(el("span", null, `Author has ${an} posts here`));
+
     const text = el("div", "text");
     if (p.x) highlight(text, p.x, state.q);
     else text.append(el("em", null, "(no text of its own)"));
@@ -777,39 +833,49 @@
     const ann = el("div", "ann");
     const role = el("span", "tag");
     const sw = el("span", "sw"); sw.style.background = colorOf.role(p.role);
-    role.append(sw, ROLE_LABEL[p.role] + (p.rconf === "high" ? " · high confidence" : p.rconf === "low" ? " · low confidence" : p.rconf === "mixed" ? " · mixed signals" : ""));
+    role.append(sw, ROLE_LABEL[p.role]);
+    const conf = { high: "high confidence", low: "low confidence", mixed: "mixed signals" }[p.rconf];
+    if (conf) role.append(el("span", "mut", " · " + conf));
+
+    const sv = scoreOf(p), sl = sentOf(p);
+    const sent = el("span", "tag");
+    const ssw = el("span", "sw"); ssw.style.background = colorOf.sentiment(sl);
+    const bar = el("span", "scorebar");
+    const dot = el("i"); dot.style.left = ((sv + 1) / 2) * 100 + "%"; dot.style.background = colorOf.sentiment(sl);
+    bar.append(dot);
+    sent.append(ssw, SENT_LABEL[sl], el("span", "mut", " " + fmtS(sv)), bar);
+    ann.append(role, sent);
+    p.th.forEach((t) => ann.append(el("span", "tag theme", THEME_LABEL[t] || t)));
+
     const why = document.createElement("details");
-    why.append(el("summary", null, "why?"));
+    why.append(el("summary", null, "Why these labels?"));
+    const box = el("div", "why");
+    box.append(el("p", null, "Speaker clues"));
     const ul = document.createElement("ul");
-    if (!p.cues.length) ul.append(el("li", null, "No context clues matched."));
+    if (!p.cues.length) ul.append(el("li", null, "No context clues matched, so the speaker is unclear."));
     p.cues.forEach(([id, src, match]) => {
       const r = RULES[id] || { label: id, role: "unclear" };
       const li = el("li");
-      li.append(`${r.label} — from ${SRC[src] || src}`);
+      li.append(`${r.label}, from ${SRC[src] || src}`);
       if (match && src !== "b") li.append(` (“${match}”)`);
       li.append(` → ${ROLE_LABEL[r.role]}`);
       ul.append(li);
     });
-    why.append(ul);
+    box.append(ul, el("p", null, "Sentiment words"));
+    const ul2 = document.createElement("ul");
+    if (!p.sw.length) ul2.append(el("li", null, "No words from VADER's lexicon, so the score is 0."));
+    else ul2.append(el("li", null, p.sw.map(([w, v]) => `${w} (${v > 0 ? "+" : ""}${v})`).join(", ")));
+    box.append(ul2);
+    why.append(box);
 
-    const sv = scoreOf(p), sl = sentOf(p);
-    const sent = el("span");
-    const bar = el("span", "scorebar");
-    const dot = el("i"); dot.style.left = ((sv + 1) / 2) * 100 + "%"; dot.style.background = colorOf.sentiment(sl);
-    bar.append(dot);
-    sent.append(`${SENT_LABEL[sl]} ${fmtS(sv)} `, bar);
-    if (p.sw.length) sent.append("  words: " + p.sw.map(([w, v]) => `${w} (${v > 0 ? "+" : ""}${v})`).join(", "));
-
-    ann.append(role, why, sent);
-    p.th.forEach((t) => ann.append(el("span", "tag", THEME_LABEL[t] || t)));
-    card.append(meta, text, ann);
+    card.append(meta, text, ann, why);
     return card;
   }
 
   function renderPosts() {
     const list = $("#p-list"), more = $("#p-more");
     list.replaceChildren(); more.replaceChildren();
-    if (!filtered.length) { list.append(el("div", "empty", "No posts match the current filters.")); return; }
+    if (!filtered.length) { list.append(el("div", "empty", "No posts match these filters. Remove one using the chips in the bar above.")); return; }
     const s = sorted();
     s.slice(0, state.shown).forEach((p) => list.append(postCard(p)));
     if (s.length > state.shown) {
